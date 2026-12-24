@@ -1,12 +1,27 @@
 # quilt-gpu-lab
 
 A standing ML experiment loop on the fleet's RTX 4050 (6 GB, WSL2).
-A runner claims the first unchecked item in [QUEUE.md](QUEUE.md), runs it
+**Runs on any machine:** the receipt seal and the tests, below. **Needs the
+lab laptop:** the runner and most experiments, which expect `nvidia-smi` at
+its WSL2 path, a venv at `~/venvs/elephant-gpu` and, in many scripts, other
+projects under the lab's home folder. **To read:** [RESULTS.md](RESULTS.md),
+[QUEUE.md](QUEUE.md), [docs/](docs/), [proposals/](proposals/).
+
+```bash
+pip install pytest numpy
+python -m pytest tests/ -q       # what CI runs
+```
+
+A runner claims the first unchecked item in [QUEUE.md](QUEUE.md) that it has
+a script for (an `E`-number listed in `runner.py`; other items are not picked
+up by it), runs it
 under a watchdog ([guard.py](guard.py)), logs results append-only to
 [RESULTS.md](RESULTS.md), and checks the box with a verdict.
 
-Guardrails: refuses to start unless ≥1 GB VRAM is free and GPU ≤80 °C;
-aborts mid-flight on either breach or a 30-minute wall-clock timeout.
+Guardrails: the guard refuses to start unless ≥1 GB VRAM is free and GPU
+≤80 °C, and aborts mid-flight on either breach or a 30-minute wall-clock
+timeout. The runner also asks `tools/chip_route.py` first, which wants
+≥3500 MiB free and no other GPU job holding the lock.
 This laptop has crash-looped before. The guard exists so it never
 happens from this lab.
 
@@ -18,8 +33,8 @@ No TTY, no interaction, failures recorded as data.
 The ledgers are honest prose; these pins make them *verifiable* (fleet
 receipt doctrine, dogfooded from pong-quilt):
 
-- `python tools/receipt_manifest.py` seals `RESULTS.md`, `QUEUE.md`, and
-  every `experiments/*.py` into `receipts/manifest.json` (sha256 digests).
+- `python tools/receipt_manifest.py` seals `RESULTS.md`, `QUEUE.md`,
+  every `experiments/*.py` and the tracked files in `tools/` into `receipts/manifest.json` (sha256 digests).
   Regenerate after every honest ledger change and commit it WITH the change.
   The seal refuses to run over dirty sealed paths (exit 2, `REFUSED`) —
   sealing uncommitted bytes is how the d23b phantom seal happened
@@ -29,6 +44,7 @@ receipt doctrine, dogfooded from pong-quilt):
 - `python -m unittest discover -s tests` re-derives every digest and trips
   RED on drift — a checked queue item with no result, a result whose code
   left the repo, or a manifest no one re-sealed. FAIL-first verified.
+  (`pytest` also collects the function-style tests that `unittest` skips.)
 
 A verdict the ledger cannot re-derive is a claim, not a receipt.
 

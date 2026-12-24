@@ -102,7 +102,7 @@ def run(eid: str) -> dict:
     # on stderr. Per-experiment device classes can come later if the runner
     # ever carries CPU-class experiments.
     _cr = subprocess.run(
-        [str(LAB / "tools" / "chip_route.py"), "--class", "tensor"],
+        [sys.executable, str(LAB / "tools" / "chip_route.py"), "--class", "tensor"],
         capture_output=True, text=True)
     if _cr.returncode == 3:
         return {"experiment": eid, "verdict": "ABORTED",
@@ -142,7 +142,7 @@ def run(eid: str) -> dict:
 def main() -> int:
     claimed = claim()
     if not claimed:
-        print("QUEUE: nothing unchecked. The chip rests (add experiments).")
+        print("QUEUE: nothing the runner can claim. The chip rests (add experiments).")
         return 0
     eid, title = claimed
     print(f"claiming {eid}: {title}")
